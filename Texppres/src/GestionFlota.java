@@ -1,212 +1,195 @@
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
-import java.util.PriorityQueue;
+import java.util.List;
+import java.util.Map;
 
 public class GestionFlota {
-
-    private HashMap<String, Vehiculo> mapaVehiculos;
-    private HashMap<String, Ruta> mapaRutas;
-    private ArrayList<GuiaEnvio> listaGuias;
-    private PriorityQueue<GuiaEnvio> colaDespacho;
+    private final Map<String, Vehiculo> mapaVehiculos;
+    private final Map<String, Ruta> mapaRutas;
 
     public GestionFlota() {
-        mapaVehiculos = new HashMap<>();
-        mapaRutas = new HashMap<>();
-        listaGuias = new ArrayList<>();
-        colaDespacho = new PriorityQueue<>();
+        this.mapaVehiculos = new HashMap<>();
+        this.mapaRutas = new HashMap<>();
     }
 
     public void registrarVehiculo(Vehiculo vehiculo) {
         if (vehiculo == null) {
             throw new IllegalArgumentException("El vehículo no puede ser nulo.");
         }
-        String placa = vehiculo.getPlaca();
-        if (mapaVehiculos.containsKey(placa)) {
-            throw new IllegalArgumentException("Ya existe un vehículo con la placa: " + placa);
+        String clave = vehiculo.getPlaca().trim().toUpperCase();
+        if (mapaVehiculos.containsKey(clave)) {
+            throw new IllegalArgumentException("Ya existe un vehículo registrado con la placa: " + clave);
         }
-        mapaVehiculos.put(placa, vehiculo);
+        mapaVehiculos.put(clave, vehiculo);
+    }
+
+    public Vehiculo registrarVehiculo(String placa, String tipo, String modelo, int capacidad, String estado) {
+        Vehiculo nuevo = new Vehiculo(placa, tipo, modelo, capacidad, estado);
+        registrarVehiculo(nuevo);
+        return nuevo;
     }
 
     public Vehiculo buscarVehiculoPorPlaca(String placa) {
         if (placa == null || placa.trim().isEmpty()) {
-            throw new IllegalArgumentException("Ingrese una placa válida.");
+            throw new IllegalArgumentException("Ingrese una placa válida para buscar.");
         }
-        Vehiculo v = mapaVehiculos.get(placa.trim().toUpperCase());
-        if (v == null) {
-            throw new IllegalArgumentException("No se encontró el vehículo con placa: " + placa);
-        }
-        return v;
+        return mapaVehiculos.get(placa.trim().toUpperCase());
     }
 
-    public void cambiarEstadoVehiculo(String placa, String nuevoEstado) {
+    public void actualizarEstadoVehiculo(String placa, String nuevoEstado) {
         Vehiculo v = buscarVehiculoPorPlaca(placa);
-        if (nuevoEstado.equalsIgnoreCase("DISPONIBLE")) {
-            v.liberarCarga();
+        if (v == null) {
+            throw new IllegalArgumentException("No se encontró ningún vehículo con placa: " + placa);
         }
-        v.setEstadoOperativo(nuevoEstado);
+        v.setEstado(nuevoEstado);
+    }
+
+    public boolean eliminarVehiculo(String placa) {
+        if (placa == null || placa.trim().isEmpty()) {
+            throw new IllegalArgumentException("Debe indicar la placa del vehículo a eliminar.");
+        }
+        String clave = placa.trim().toUpperCase();
+        Vehiculo eliminado = mapaVehiculos.remove(clave);
+        if (eliminado == null) {
+            return false;
+        }
+        for (Ruta r : mapaRutas.values()) {
+            if (clave.equalsIgnoreCase(r.getPlacaVehiculoAsignado())) {
+                r.setPlacaVehiculoAsignado("Sin asignar");
+            }
+        }
+        return true;
+    }
+
+    public List<Vehiculo> listarVehiculos() {
+        return new ArrayList<>(mapaVehiculos.values());
+    }
+
+    public List<Vehiculo> obtenerVehiculosOrdenadosPorCapacidad(boolean descendente) {
+        List<Vehiculo> lista = new ArrayList<>(mapaVehiculos.values());
+        Comparator<Vehiculo> cmp = Comparator.comparingInt(Vehiculo::getCapacidad)
+                .thenComparing(Vehiculo::getPlaca);
+        if (descendente) {
+            cmp = cmp.reversed();
+        }
+        lista.sort(cmp);
+        return lista;
+    }
+
+    public List<Vehiculo> obtenerVehiculosDisponibles() {
+        List<Vehiculo> disponibles = new ArrayList<>();
+        for (Vehiculo v : mapaVehiculos.values()) {
+            if ("Disponible".equalsIgnoreCase(v.getEstado())) {
+                disponibles.add(v);
+            }
+        }
+        disponibles.sort(Comparator.comparing(Vehiculo::getPlaca));
+        return disponibles;
     }
 
     public void registrarRuta(Ruta ruta) {
         if (ruta == null) {
             throw new IllegalArgumentException("La ruta no puede ser nula.");
         }
-        String codigo = ruta.getCodigoRuta();
-        if (mapaRutas.containsKey(codigo)) {
-            throw new IllegalArgumentException("Ya existe una ruta con el código: " + codigo);
+        String clave = ruta.getCodigoRuta().trim().toUpperCase();
+        if (mapaRutas.containsKey(clave)) {
+            throw new IllegalArgumentException("Ya existe una ruta registrada con el código: " + clave);
         }
-        mapaRutas.put(codigo, ruta);
+        mapaRutas.put(clave, ruta);
     }
 
-    public Ruta buscarRutaPorTramo(String origen, String destino) {
-        if (origen == null || destino == null || origen.trim().isEmpty() || destino.trim().isEmpty()) {
-            throw new IllegalArgumentException("Origen y destino son obligatorios.");
-        }
-        ArrayList<Ruta> rutas = new ArrayList<>(mapaRutas.values());
-        for (int i = 0; i < rutas.size(); i++) {
-            Ruta r = rutas.get(i);
-            if (r.getOrigen().equalsIgnoreCase(origen.trim()) && r.getDestino().equalsIgnoreCase(destino.trim())) {
-                return r;
-            }
-        }
-        return null;
+    public Ruta registrarRuta(String codigo, String origen, String destino,
+                              double distanciaKm, double tiempoHoras, double tarifaBase) {
+        Ruta nueva = new Ruta(codigo, origen, destino, distanciaKm, tiempoHoras, tarifaBase);
+        registrarRuta(nueva);
+        return nueva;
     }
 
-    public ArrayList<Vehiculo> ordenarVehiculosPorCapacidadDisponible() {
-        ArrayList<Vehiculo> lista = new ArrayList<>(mapaVehiculos.values());
-        int n = lista.size();
-        for (int i = 0; i < n - 1; i++) {
-            for (int j = 0; j < n - i - 1; j++) {
-                double libre1 = lista.get(j).getCapacidadCargaKg() - lista.get(j).getCargaActualKg();
-                double libre2 = lista.get(j + 1).getCapacidadCargaKg() - lista.get(j + 1).getCargaActualKg();
-                if (libre1 < libre2) {
-                    Vehiculo aux = lista.get(j);
-                    lista.set(j, lista.get(j + 1));
-                    lista.set(j + 1, aux);
-                }
+    public Ruta buscarRutaPorCodigo(String codigo) {
+        if (codigo == null || codigo.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ingrese un código de ruta válido.");
+        }
+        return mapaRutas.get(codigo.trim().toUpperCase());
+    }
+
+    public List<Ruta> consultarRutasPorOrigenDestino(String origen, String destino) {
+        String fOrigen = (origen == null) ? "" : origen.trim().toLowerCase();
+        String fDestino = (destino == null) ? "" : destino.trim().toLowerCase();
+        List<Ruta> resultado = new ArrayList<>();
+        for (Ruta r : mapaRutas.values()) {
+            boolean okOrigen = fOrigen.isEmpty() || r.getOrigen().toLowerCase().contains(fOrigen);
+            boolean okDestino = fDestino.isEmpty() || r.getDestino().toLowerCase().contains(fDestino);
+            if (okOrigen && okDestino) {
+                resultado.add(r);
             }
         }
+        resultado.sort(Comparator.comparing(Ruta::getCodigoRuta));
+        return resultado;
+    }
+
+    public void asignarVehiculoARuta(String codigoRuta, String placaVehiculo) {
+        Ruta ruta = buscarRutaPorCodigo(codigoRuta);
+        if (ruta == null) {
+            throw new IllegalArgumentException("La ruta seleccionada no existe (" + codigoRuta + ").");
+        }
+        Vehiculo vehiculo = buscarVehiculoPorPlaca(placaVehiculo);
+        if (vehiculo == null) {
+            throw new IllegalArgumentException("El vehículo seleccionado no existe (" + placaVehiculo + ").");
+        }
+        if (!"Disponible".equalsIgnoreCase(vehiculo.getEstado())) {
+            throw new IllegalStateException("El vehículo " + vehiculo.getPlaca()
+                    + " no está disponible (Estado: " + vehiculo.getEstado() + ").");
+        }
+
+        String anteriorPlaca = ruta.getPlacaVehiculoAsignado();
+        if (anteriorPlaca != null && !"Sin asignar".equalsIgnoreCase(anteriorPlaca)) {
+            Vehiculo anterior = mapaVehiculos.get(anteriorPlaca);
+            if (anterior != null) {
+                anterior.setEstado("Disponible");
+            }
+        }
+        ruta.setPlacaVehiculoAsignado(vehiculo.getPlaca());
+        vehiculo.setEstado("En Ruta");
+    }
+
+    public List<Ruta> listarRutas() {
+        List<Ruta> lista = new ArrayList<>(mapaRutas.values());
+        lista.sort(Comparator.comparing(Ruta::getCodigoRuta));
         return lista;
     }
 
-    public void registrarGuiaEnvio(GuiaEnvio guia) {
-        if (guia == null) {
-            throw new IllegalArgumentException("La guía de envío no puede ser nula.");
-        }
-        for (int i = 0; i < listaGuias.size(); i++) {
-            if (listaGuias.get(i).getTrackingId().equalsIgnoreCase(guia.getTrackingId())) {
-                throw new IllegalArgumentException("Ya existe una guía con el código: " + guia.getTrackingId());
-            }
-        }
-        listaGuias.add(guia);
-        ordenarGuiasPorTracking();
-        colaDespacho.offer(guia);
+    public List<Ruta> obtenerRutasOrdenadasPorDistancia() {
+        List<Ruta> lista = new ArrayList<>(mapaRutas.values());
+        lista.sort(Comparator.comparingDouble(Ruta::getDistanciaKm));
+        return lista;
     }
 
-    public void ordenarGuiasPorTracking() {
-        int n = listaGuias.size();
-        for (int i = 0; i < n - 1; i++) {
-            for (int j = 0; j < n - i - 1; j++) {
-                if (listaGuias.get(j).getTrackingId().compareTo(listaGuias.get(j + 1).getTrackingId()) > 0) {
-                    GuiaEnvio aux = listaGuias.get(j);
-                    listaGuias.set(j, listaGuias.get(j + 1));
-                    listaGuias.set(j + 1, aux);
-                }
-            }
-        }
+    public List<Ruta> obtenerRutasOrdenadasPorTarifa() {
+        List<Ruta> lista = new ArrayList<>(mapaRutas.values());
+        lista.sort(Comparator.comparingDouble(Ruta::getTarifaBase));
+        return lista;
     }
 
-    public int buscarBinariaGuia(String trackingId) {
-        if (trackingId == null || trackingId.trim().isEmpty()) {
-            return -1;
-        }
-        String buscado = trackingId.trim().toUpperCase();
-        int inicio = 0;
-        int fin = listaGuias.size() - 1;
+    public void cargarDatosIniciales() {
+        mapaVehiculos.clear();
+        mapaRutas.clear();
+        registrarVehiculo("PBA-1420", "Bus Interprovincial", "Mercedes-Benz OF-1721", 44, "Disponible");
+        registrarVehiculo("PCQ-8831", "Buseta Ejecutiva", "Hyundai County", 28, "Disponible");
+        registrarVehiculo("GTR-5092", "Furgoneta Carga", "Chevrolet NHR", 12, "Disponible");
+        registrarVehiculo("AAB-3310", "Bus Interprovincial", "Hino AK8J", 42, "Mantenimiento");
 
-        while (inicio <= fin) {
-            int medio = (inicio + fin) / 2;
-            int comparacion = listaGuias.get(medio).getTrackingId().compareTo(buscado);
-
-            if (comparacion == 0) {
-                return medio;
-            } else if (comparacion < 0) {
-                inicio = medio + 1;
-            } else {
-                fin = medio - 1;
-            }
-        }
-        return -1;
+        registrarRuta("RUT-101", "Quito", "Guayaquil", 420.5, 8.0, 14.50);
+        registrarRuta("RUT-102", "Quito", "Cuenca", 455.0, 8.5, 16.00);
+        registrarRuta("RUT-103", "Quito", "Ambato", 152.0, 2.5, 5.75);
+        registrarRuta("RUT-104", "Guayaquil", "Manta", 196.0, 3.5, 7.25);
     }
 
-    public GuiaEnvio buscarGuiaPorTracking(String trackingId) {
-        int indice = buscarBinariaGuia(trackingId);
-        if (indice == -1) {
-            throw new IllegalArgumentException("No existe ninguna guía con código: " + trackingId);
-        }
-        return listaGuias.get(indice);
+    public int getTotalVehiculos() {
+        return mapaVehiculos.size();
     }
 
-    public String despacharSiguienteGuia() {
-        if (colaDespacho.isEmpty()) {
-            throw new IllegalStateException("No hay guías pendientes en la cola de despacho.");
-        }
-
-        GuiaEnvio guiaUrgente = colaDespacho.peek();
-        Ruta ruta = buscarRutaPorTramo(guiaUrgente.getOrigen(), guiaUrgente.getDestino());
-        if (ruta == null) {
-            throw new IllegalStateException("No existe ruta para el tramo " + guiaUrgente.getOrigen() + " - " + guiaUrgente.getDestino());
-        }
-
-        ArrayList<Vehiculo> vehiculos = ordenarVehiculosPorCapacidadDisponible();
-        Vehiculo seleccionado = null;
-        for (int i = 0; i < vehiculos.size(); i++) {
-            if (vehiculos.get(i).puedeCargar(guiaUrgente)) {
-                seleccionado = vehiculos.get(i);
-                break;
-            }
-        }
-
-        if (seleccionado == null) {
-            throw new IllegalStateException("Ningún vehículo disponible soporta la carga de la guía " + guiaUrgente.getTrackingId());
-        }
-
-        colaDespacho.poll();
-        seleccionado.asignarCarga(guiaUrgente);
-
-        return "Guía " + guiaUrgente.getTrackingId() + " asignada al vehículo " + seleccionado.getPlaca()
-                + " en ruta " + ruta.getCodigoRuta() + " (" + ruta.getDistanciaKm() + " km).";
-    }
-
-    public void asignarGuiaManual(String trackingId, String placa) {
-        GuiaEnvio guia = buscarGuiaPorTracking(trackingId);
-        Vehiculo vehiculo = buscarVehiculoPorPlaca(placa);
-
-        if (!guia.getEstadoGuia().equals("REGISTRADA")) {
-            throw new IllegalStateException("La guía " + trackingId + " ya fue procesada.");
-        }
-
-        Ruta ruta = buscarRutaPorTramo(guia.getOrigen(), guia.getDestino());
-        if (ruta == null) {
-            throw new IllegalStateException("No hay ruta entre " + guia.getOrigen() + " y " + guia.getDestino());
-        }
-
-        vehiculo.asignarCarga(guia);
-        colaDespacho.remove(guia);
-    }
-
-    public ArrayList<Vehiculo> listarVehiculos() {
-        return new ArrayList<>(mapaVehiculos.values());
-    }
-
-    public ArrayList<Ruta> listarRutas() {
-        return new ArrayList<>(mapaRutas.values());
-    }
-
-    public ArrayList<GuiaEnvio> listarTodasLasGuias() {
-        return listaGuias;
-    }
-
-    public ArrayList<GuiaEnvio> listarColaPendientes() {
-        return new ArrayList<>(colaDespacho);
+    public int getTotalRutas() {
+        return mapaRutas.size();
     }
 }

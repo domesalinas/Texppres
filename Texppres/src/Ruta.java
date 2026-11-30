@@ -6,16 +6,21 @@ public class Ruta {
     private String destino;
     private double distanciaKm;
     private double tiempoEstimadoHoras;
-    private double costoPeajes;
+    private double tarifaBase;
+    private String placaVehiculoAsignado;
 
     public Ruta(String codigoRuta, String origen, String destino,
-                double distanciaKm, double tiempoEstimadoHoras, double costoPeajes) {
+                double distanciaKm, double tiempoEstimadoHoras, double tarifaBase) {
         setCodigoRuta(codigoRuta);
         setOrigen(origen);
         setDestino(destino);
+        if (this.origen.equalsIgnoreCase(this.destino)) {
+            throw new IllegalArgumentException("El origen y el destino de la ruta no pueden ser iguales.");
+        }
         setDistanciaKm(distanciaKm);
         setTiempoEstimadoHoras(tiempoEstimadoHoras);
-        setCostoPeajes(costoPeajes);
+        setTarifaBase(tarifaBase);
+        this.placaVehiculoAsignado = "Sin asignar";
     }
 
     public String getCodigoRuta() {
@@ -26,7 +31,11 @@ public class Ruta {
         if (codigoRuta == null || codigoRuta.trim().isEmpty()) {
             throw new IllegalArgumentException("El código de ruta es obligatorio.");
         }
-        this.codigoRuta = codigoRuta.trim().toUpperCase();
+        String normalizado = codigoRuta.trim().toUpperCase();
+        if (!normalizado.matches("^[A-Z0-9-]{3,12}$")) {
+            throw new IllegalArgumentException("Código de ruta inválido (ej. RUT-101).");
+        }
+        this.codigoRuta = normalizado;
     }
 
     public String getOrigen() {
@@ -35,7 +44,7 @@ public class Ruta {
 
     public void setOrigen(String origen) {
         if (origen == null || origen.trim().isEmpty()) {
-            throw new IllegalArgumentException("El origen de la ruta es obligatorio.");
+            throw new IllegalArgumentException("La ciudad de origen es obligatoria.");
         }
         this.origen = origen.trim();
     }
@@ -46,10 +55,7 @@ public class Ruta {
 
     public void setDestino(String destino) {
         if (destino == null || destino.trim().isEmpty()) {
-            throw new IllegalArgumentException("El destino de la ruta es obligatorio.");
-        }
-        if (this.origen != null && this.origen.equalsIgnoreCase(destino.trim())) {
-            throw new IllegalArgumentException("El origen y el destino de la ruta no pueden ser iguales.");
+            throw new IllegalArgumentException("La ciudad de destino es obligatoria.");
         }
         this.destino = destino.trim();
     }
@@ -59,7 +65,7 @@ public class Ruta {
     }
 
     public void setDistanciaKm(double distanciaKm) {
-        if (distanciaKm <= 0) {
+        if (Double.isNaN(distanciaKm) || Double.isInfinite(distanciaKm) || distanciaKm <= 0) {
             throw new IllegalArgumentException("La distancia debe ser mayor a 0 km.");
         }
         this.distanciaKm = distanciaKm;
@@ -70,21 +76,31 @@ public class Ruta {
     }
 
     public void setTiempoEstimadoHoras(double tiempoEstimadoHoras) {
-        if (tiempoEstimadoHoras <= 0) {
+        if (Double.isNaN(tiempoEstimadoHoras) || Double.isInfinite(tiempoEstimadoHoras) || tiempoEstimadoHoras <= 0) {
             throw new IllegalArgumentException("El tiempo estimado debe ser mayor a 0 horas.");
         }
         this.tiempoEstimadoHoras = tiempoEstimadoHoras;
     }
 
-    public double getCostoPeajes() {
-        return costoPeajes;
+    public double getTarifaBase() {
+        return tarifaBase;
     }
 
-    public void setCostoPeajes(double costoPeajes) {
-        if (costoPeajes < 0) {
-            throw new IllegalArgumentException("El costo de peajes no puede ser negativo.");
+    public void setTarifaBase(double tarifaBase) {
+        if (Double.isNaN(tarifaBase) || Double.isInfinite(tarifaBase) || tarifaBase < 0) {
+            throw new IllegalArgumentException("La tarifa base no puede ser negativa.");
         }
-        this.costoPeajes = costoPeajes;
+        this.tarifaBase = tarifaBase;
+    }
+
+    public String getPlacaVehiculoAsignado() {
+        return placaVehiculoAsignado;
+    }
+
+    public void setPlacaVehiculoAsignado(String placaVehiculoAsignado) {
+        this.placaVehiculoAsignado = (placaVehiculoAsignado == null || placaVehiculoAsignado.trim().isEmpty())
+                ? "Sin asignar"
+                : placaVehiculoAsignado.trim().toUpperCase();
     }
 
     @Override
@@ -102,6 +118,6 @@ public class Ruta {
 
     @Override
     public String toString() {
-        return codigoRuta + ": " + origen + " -> " + destino + " (" + distanciaKm + " km, " + tiempoEstimadoHoras + " h)";
+        return codigoRuta + ": " + origen + " -> " + destino + " (" + distanciaKm + " km)";
     }
 }

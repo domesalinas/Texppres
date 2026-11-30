@@ -2,24 +2,17 @@ import java.util.Objects;
 
 public class Vehiculo {
     private String placa;
-    private String marca;
+    private String tipo;
     private String modelo;
-    private double capacidadCargaKg;
-    private double capacidadVolumenM3;
-    private double cargaActualKg;
-    private double volumenActualM3;
-    private String estadoOperativo; // DISPONIBLE, EN_RUTA, EN_MANTENIMIENTO, FUERA_DE_SERVICIO
+    private int capacidad;
+    private String estado;
 
-    public Vehiculo(String placa, String marca, String modelo,
-                    double capacidadCargaKg, double capacidadVolumenM3, String estadoOperativo) {
+    public Vehiculo(String placa, String tipo, String modelo, int capacidad, String estado) {
         setPlaca(placa);
-        setMarca(marca);
+        setTipo(tipo);
         setModelo(modelo);
-        setCapacidadCargaKg(capacidadCargaKg);
-        setCapacidadVolumenM3(capacidadVolumenM3);
-        this.cargaActualKg = 0.0;
-        this.volumenActualM3 = 0.0;
-        setEstadoOperativo(estadoOperativo);
+        setCapacidad(capacidad);
+        setEstado(estado);
     }
 
     public String getPlaca() {
@@ -28,20 +21,24 @@ public class Vehiculo {
 
     public void setPlaca(String placa) {
         if (placa == null || placa.trim().isEmpty()) {
-            throw new IllegalArgumentException("La placa del vehículo es obligatoria.");
+            throw new IllegalArgumentException("La placa del vehículo no puede estar vacía.");
         }
-        this.placa = placa.trim().toUpperCase();
+        String normalizada = placa.trim().toUpperCase();
+        if (!normalizada.matches("^[A-Z0-9-]{5,10}$")) {
+            throw new IllegalArgumentException("Formato de placa inválido (ej. PBA-1420).");
+        }
+        this.placa = normalizada;
     }
 
-    public String getMarca() {
-        return marca;
+    public String getTipo() {
+        return tipo;
     }
 
-    public void setMarca(String marca) {
-        if (marca == null || marca.trim().isEmpty()) {
-            throw new IllegalArgumentException("La marca del vehículo es obligatoria.");
+    public void setTipo(String tipo) {
+        if (tipo == null || tipo.trim().isEmpty()) {
+            throw new IllegalArgumentException("El tipo de vehículo es obligatorio.");
         }
-        this.marca = marca.trim();
+        this.tipo = tipo.trim();
     }
 
     public String getModelo() {
@@ -50,78 +47,31 @@ public class Vehiculo {
 
     public void setModelo(String modelo) {
         if (modelo == null || modelo.trim().isEmpty()) {
-            throw new IllegalArgumentException("El modelo del vehículo es obligatorio.");
+            throw new IllegalArgumentException("La marca o modelo del vehículo es obligatorio.");
         }
         this.modelo = modelo.trim();
     }
 
-    public double getCapacidadCargaKg() {
-        return capacidadCargaKg;
+    public int getCapacidad() {
+        return capacidad;
     }
 
-    public void setCapacidadCargaKg(double capacidadCargaKg) {
-        if (capacidadCargaKg <= 0) {
-            throw new IllegalArgumentException("La capacidad de carga debe ser mayor a 0 kg.");
+    public void setCapacidad(int capacidad) {
+        if (capacidad <= 0 || capacidad > 200) {
+            throw new IllegalArgumentException("La capacidad debe estar entre 1 y 200.");
         }
-        this.capacidadCargaKg = capacidadCargaKg;
+        this.capacidad = capacidad;
     }
 
-    public double getCapacidadVolumenM3() {
-        return capacidadVolumenM3;
+    public String getEstado() {
+        return estado;
     }
 
-    public void setCapacidadVolumenM3(double capacidadVolumenM3) {
-        if (capacidadVolumenM3 <= 0) {
-            throw new IllegalArgumentException("La capacidad de volumen debe ser mayor a 0 m3.");
+    public void setEstado(String estado) {
+        if (estado == null || estado.trim().isEmpty()) {
+            throw new IllegalArgumentException("El estado del vehículo es obligatorio.");
         }
-        this.capacidadVolumenM3 = capacidadVolumenM3;
-    }
-
-    public double getCargaActualKg() {
-        return cargaActualKg;
-    }
-
-    public double getVolumenActualM3() {
-        return volumenActualM3;
-    }
-
-    public String getEstadoOperativo() {
-        return estadoOperativo;
-    }
-
-    public void setEstadoOperativo(String estadoOperativo) {
-        if (estadoOperativo == null || estadoOperativo.trim().isEmpty()) {
-            throw new IllegalArgumentException("El estado operativo es obligatorio.");
-        }
-        String estadoNormalizado = estadoOperativo.trim().toUpperCase();
-        if (!estadoNormalizado.equals("DISPONIBLE") && !estadoNormalizado.equals("EN_RUTA")
-                && !estadoNormalizado.equals("EN_MANTENIMIENTO") && !estadoNormalizado.equals("FUERA_DE_SERVICIO")) {
-            throw new IllegalArgumentException("Estado operativo inválido: " + estadoOperativo);
-        }
-        this.estadoOperativo = estadoNormalizado;
-    }
-
-    public boolean puedeCargar(GuiaEnvio guia) {
-        if (guia == null || !"DISPONIBLE".equals(estadoOperativo)) {
-            return false;
-        }
-        boolean cabePeso = (cargaActualKg + guia.getPesoKg()) <= capacidadCargaKg;
-        boolean cabeVolumen = (volumenActualM3 + guia.getVolumenM3()) <= capacidadVolumenM3;
-        return cabePeso && cabeVolumen;
-    }
-
-    public void asignarCarga(GuiaEnvio guia) {
-        if (!puedeCargar(guia)) {
-            throw new IllegalArgumentException("El vehículo " + placa + " no puede cargar la guía " + guia.getTrackingId() + ".");
-        }
-        cargaActualKg += guia.getPesoKg();
-        volumenActualM3 += guia.getVolumenM3();
-        guia.setEstadoGuia("ASIGNADA");
-    }
-
-    public void liberarCarga() {
-        cargaActualKg = 0.0;
-        volumenActualM3 = 0.0;
+        this.estado = estado.trim();
     }
 
     @Override
@@ -139,6 +89,6 @@ public class Vehiculo {
 
     @Override
     public String toString() {
-        return placa + " - " + marca + " " + modelo + " (" + cargaActualKg + "/" + capacidadCargaKg + " kg, " + estadoOperativo + ")";
+        return placa + " - " + tipo + " (" + modelo + ", Cap: " + capacidad + ") [" + estado + "]";
     }
 }
