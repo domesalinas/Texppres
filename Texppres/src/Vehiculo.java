@@ -91,4 +91,27 @@ public class Vehiculo {
     public String toString() {
         return placa + " - " + tipo + " (" + modelo + ", Cap: " + capacidad + ") [" + estado + "]";
     }
+
+    public boolean puedeCargar(double pesoKg, double volumenM3) {
+        if (pesoKg <= 0 || volumenM3 <= 0) {
+            return false;
+        }
+        boolean disponible = "Disponible".equalsIgnoreCase(this.estado) || "DISPONIBLE".equalsIgnoreCase(this.estado);
+        if (!disponible) {
+            return false;
+        }
+        double limiteKg = this.capacidad * 50.0;
+        double limiteM3 = this.capacidad * 0.5;
+        return pesoKg <= limiteKg && volumenM3 <= limiteM3;
+    }
+
+    public void asignarCarga(double pesoKg, double volumenM3) {
+        if (pesoKg <= 0 || volumenM3 <= 0) {
+            throw new IllegalArgumentException("El peso y el volumen deben ser mayores a 0.");
+        }
+        if (!puedeCargar(pesoKg, volumenM3)) {
+            throw new IllegalStateException("El vehículo " + this.placa + " no puede cargar esa guía por estado o capacidad.");
+        }
+    }
+
 }

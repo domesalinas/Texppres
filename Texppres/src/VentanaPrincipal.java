@@ -15,6 +15,7 @@ public class VentanaPrincipal extends JFrame {
 
     private final GestionFlota gestionFlota;
     private final PanelModulo1FlotaRutas panelModulo1;
+    private final PanelModulo2GuiasDespacho panelModulo2;
 
     public VentanaPrincipal() {
         if (panelPrincipal == null) {
@@ -33,6 +34,11 @@ public class VentanaPrincipal extends JFrame {
         panelModulo1 = new PanelModulo1FlotaRutas(gestionFlota, this::setEstado);
         tabModulo1.setLayout(new BorderLayout());
         tabModulo1.add(panelModulo1.getPanelPrincipal(), BorderLayout.CENTER);
+
+        panelModulo2 = new PanelModulo2GuiasDespacho(gestionFlota, this::setEstado);
+        tabModulo2.removeAll();
+        tabModulo2.setLayout(new BorderLayout());
+        tabModulo2.add(panelModulo2.getPanelPrincipal(), BorderLayout.CENTER);
     }
 
     public void setEstado(String texto) {

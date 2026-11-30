@@ -192,4 +192,116 @@ public class GestionFlota {
     public int getTotalRutas() {
         return mapaRutas.size();
     }
+
+    private final java.util.PriorityQueue<GuiaEnvio> colaDespacho =
+            new java.util.PriorityQueue<>((a, b) -> {
+                int cmp = Integer.compare(a.getPrioridad(), b.getPrioridad());
+                return (cmp != 0) ? cmp : a.getTrackingId().compareToIgnoreCase(b.getTrackingId());
+            });
+    private final List<GuiaEnvio> listaGuias = new ArrayList<>();
+
+    public void registrarGuiaEnvio(GuiaEnvio guia) {
+        if (guia == null) {
+            throw new IllegalArgumentException("La guía no puede ser nula.");
+        }
+        for (GuiaEnvio g : listaGuias) {
+            if (g.getTrackingId().equalsIgnoreCase(guia.getTrackingId())) {
+                throw new IllegalArgumentException("Ya existe una guía con trackingId: " + guia.getTrackingId());
+            }
+        }
+        listaGuias.add(guia);
+        if ("REGISTRADA".equalsIgnoreCase(guia.getEstadoGuia())) {
+            colaDespacho.offer(guia);
+        }
+    }
+
+    public GuiaEnvio registrarGuiaEnvio(String trackingId, String remitente, String destinatario,
+                                        String origen, String destino, double pesoKg,
+                                        double volumenM3, int prioridad) {
+        GuiaEnvio nueva = new GuiaEnvio(trackingId, remitente, destinatario,
+                origen, destino, pesoKg, volumenM3, prioridad);
+        registrarGuiaEnvio(nueva);
+        return nueva;
+    }
+
+    public List<GuiaEnvio> listarColaPendientes() {
+        List<GuiaEnvio> pendientes = new ArrayList<>(colaDespacho);
+        pendientes.sort((a, b) -> {
+            int cmp = Integer.compare(a.getPrioridad(), b.getPrioridad());
+            return (cmp != 0) ? cmp : a.getTrackingId().compareToIgnoreCase(b.getTrackingId());
+        });
+        return pendientes;
+    }
+
+    public List<GuiaEnvio> listarTodasLasGuias() {
+        return new ArrayList<>(listaGuias);
+    }
+
+    public void ordenarGuiasPorTracking() {
+        listaGuias.sort(Comparator.comparing(GuiaEnvio::getTrackingId, String.CASE_INSENSITIVE_ORDER));
+    }
+
+    public GuiaEnvio buscarBinariaGuia(String trackingId) {
+        if (trackingId == null || trackingId.trim().isEmpty()) {
+            throw new IllegalArgumentException("Ingrese un trackingId válido.");
+        }
+        String objetivo = trackingId.trim().toUpperCase();
+        ordenarGuiasPorTracking();
+
+        int izq = 0;
+        int der = listaGuias.size() - 1;
+        while (izq <= der) {
+            int mid = izq + (der - izq) / 2;
+            GuiaEnvio actual = listaGuias.get(mid);
+            int cmp = actual.getTrackingId().compareToIgnoreCase(objetivo);
+            if (cmp == 0) {
+                return actual;
+            } else if (cmp < 0) {
+                izq = mid + 1;
+            } else {
+                der = mid - 1;
+            }
+        }
+        return null;
+    }
+
+    public String asignarGuiaManual(String trackingId, String placaVehiculo) {
+        GuiaEnvio guia = buscarBinariaGuia(trackingId);
+        if (guia == null) {
+            throw new IllegalArgumentException("No existe guía con trackingId: " + trackingId);
+        }
+        if (!"REGISTRADA".equalsIgnoreCase(guia.getEstadoGuia())) {
+            throw new IllegalStateException("La guía " + guia.getTrackingId() + " no está REGISTRADA.");
+        }
+        Vehiculo vehiculo = buscarVehiculoPorPlaca(placaVehiculo);
+        if (vehiculo == null) {
+            throw new IllegalArgumentException("No existe vehículo con placa: " + placaVehiculo);
+        }
+        vehiculo.asignarCarga(guia.getPesoKg(), guia.getVolumenM3());
+        guia.marcarAsignada();
+        colaDespacho.remove(guia);
+        return "Guía " + guia.getTrackingId() + " asignada al vehículo " + vehiculo.getPlaca() + ".";
+    }
+
+    public String despacharSiguienteGuia() {
+        if (colaDespacho.isEmpty()) {
+            throw new IllegalStateException("No hay guías pendientes en la cola de despacho.");
+        }
+        GuiaEnvio siguiente = colaDespacho.peek();
+        Vehiculo elegido = null;
+        for (Vehiculo v : mapaVehiculos.values()) {
+            if (v.puedeCargar(siguiente.getPesoKg(), siguiente.getVolumenM3())) {
+                elegido = v;
+                break;
+            }
+        }
+        if (elegido == null) {
+            throw new IllegalStateException("Ningún vehículo disponible puede cargar la guía " + siguiente.getTrackingId() + ".");
+        }
+        colaDespacho.poll();
+        elegido.asignarCarga(siguiente.getPesoKg(), siguiente.getVolumenM3());
+        siguiente.marcarAsignada();
+        return "Despachada guía " + siguiente.getTrackingId() + " -> Vehículo " + elegido.getPlaca() + ".";
+    }
+
 }

@@ -148,4 +148,20 @@ public class GuiaEnvio {
     public String toString() {
         return trackingId + " [" + origen + " -> " + destino + ", " + pesoKg + " kg, " + volumenM3 + " m3, P" + prioridad + "]";
     }
+
+    public void marcarAsignada() {
+        this.estadoGuia = "ASIGNADA";
+    }
+
+    public int compareTo(GuiaEnvio otra) {
+        if (otra == null) {
+            return -1;
+        }
+        int cmpPrioridad = Integer.compare(this.prioridad, otra.prioridad);
+        if (cmpPrioridad != 0) {
+            return cmpPrioridad;
+        }
+        return this.trackingId.compareToIgnoreCase(otra.trackingId);
+    }
+
 }
