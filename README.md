@@ -1,107 +1,99 @@
-# Texppres — Sistema Inteligente de Gestión Logística y Encomiendas
+# Texppres — Sistema inteligente de gestión logística y encomiendas
 
-## 1. Descripción del proyecto
+**Programación III · Grupo 9 · Progreso 2**  
+Universidad de Las Américas (UDLA) — Docente: Ing. Paulo Guerra T.
 
-Texppres es un proyecto desarrollado para la asignatura de **Programación III: Estructuras de Datos y Algoritmos en Java**. Su propósito es contribuir a la organización y gestión de las operaciones logísticas relacionadas con el transporte de mercancías y encomiendas.
+## Descripción
 
-El proyecto surge de la necesidad de coordinar la información de los vehículos de carga, las rutas, los horarios de despacho, los conductores y el seguimiento de los envíos. La información desorganizada o desactualizada puede ocasionar demoras, asignaciones inadecuadas y dificultades para conocer el estado de las encomiendas.
+Texppres es una aplicación de escritorio en Java Swing orientada a gestionar vehículos, rutas y guías de envío. Este avance integra dos módulos funcionales mediante una instancia compartida de `GestionFlota`, separando las interfaces gráficas de las entidades y las reglas de negocio.
 
-Como propuesta de solución, Texppres contempla cinco módulos funcionales que permiten organizar la información de las operaciones logísticas y establecer una base para incorporar estructuras de datos y algoritmos que faciliten la búsqueda, la planificación y el control del transporte.
+## Integrantes y responsabilidades del Progreso 2
 
-## 2. Objetivos del proyecto
+| Integrante | Responsabilidad |
+| --- | --- |
+| Doménica Salinas | Modelo de dominio, validaciones y retroalimentación |
+| Isabella Albuja | Estructuras de datos, algoritmos y UML |
+| Martín Cajas | Interfaz gráfica del módulo 1 |
+| Martín Hinojosa | Interfaz gráfica del módulo 2 |
+| Andrés Valarezo | README, demostración técnica, declaración de IA y bibliografía |
+| Jordy Paz | Verificación funcional, repositorio y conclusiones |
 
-### Objetivo general
+## Funcionalidades implementadas
 
-Diseñar y desarrollar un sistema de gestión logística y encomiendas que permita organizar la información de los vehículos, las rutas, los horarios de despacho, los conductores y los envíos, mediante el uso de programación orientada a objetos, estructuras de datos y algoritmos en Java.
+### Módulo 1 — Flota y rutas
 
-### Objetivos específicos
+- Registrar, buscar, listar y ordenar vehículos por capacidad; actualizar su estado o eliminar un vehículo.
+- Registrar y consultar rutas por origen y destino; ordenar por distancia o tarifa.
+- Asignar un vehículo disponible a una ruta. El sistema actualiza su estado a `En Ruta`.
+- Mostrar mensajes de validación ante datos vacíos, placas duplicadas o vehículos inexistentes.
 
-- Organizar la información de los vehículos de carga y sus características operativas.
-- Gestionar las rutas logísticas y los horarios de despacho.
-- Registrar y controlar las encomiendas y sus guías de envío.
-- Administrar la información y la asignación del personal de reparto y los conductores.
-- Generar información de apoyo para los reportes, la trazabilidad y los indicadores de desempeño logístico.
+### Módulo 2 — Guías de envío y despacho
 
-## 3. Integrantes del Grupo 9 y módulos asignados
+- Registrar guías con código de seguimiento, remitente, destinatario, origen, destino, peso, volumen y prioridad.
+- Consultar el historial de guías y buscar por código de seguimiento (tracking ID).
+- Mostrar la cola de pendientes ordenada por prioridad: alta (1), media (2) y baja (3).
+- Despachar la siguiente guía prioritaria asignándola al primer vehículo disponible que cumpla los límites de peso y volumen, o realizar una asignación manual.
+- Actualizar el estado de la guía de `REGISTRADA` a `ASIGNADA` y mostrar avisos ante errores.
 
-| Integrante | Módulo asignado |
-|---|---|
-| Doménica Salinas | Módulo 1: Gestión de Flotas y Vehículos de Carga |
-| Isabella Albuja | Módulo 2: Gestión de Rutas de Logística y Horarios de Despacho |
-| Martín H. | Módulo 3: Control de Inventario de Encomiendas y Guías de Envío |
-| Jordy | Módulo 4: Asignación y Control de Personal de Reparto y Conductores |
-| Martín C. | Módulo 5: Reportes, Trazabilidad e Indicadores KPI |
+La pestaña de reportes es un marcador de avance. La gestión de conductores, los reportes y la trazabilidad ampliada se mantienen pendientes. Los datos se almacenan en memoria; no existe persistencia en una base de datos en esta versión.
 
-## 4. Módulos funcionales
+## Estructuras de datos y algoritmos
 
-### Módulo 1. Gestión de Flotas y Vehículos de Carga
+| Recurso | Aplicación real |
+| --- | --- |
+| `HashMap` | Vehículos por placa y rutas por código. Búsqueda por clave: O(1) promedio. |
+| `ArrayList` | Listados e historial de guías; acceso por índice O(1). |
+| `PriorityQueue` | Orden de despacho por prioridad y, en empate, tracking ID. `offer` y `poll`: O(log n); `peek`: O(1). |
+| Búsqueda binaria | `buscarBinariaGuia()` realiza O(log n) comparaciones después de ordenar la lista. La operación completa incluye el costo de ordenamiento. |
+| `List.sort` y `Comparator` | Ordenamiento de vehículos, rutas y guías. Costo general O(n log n) en el peor caso. |
+| Recorrido secuencial | `despacharSiguienteGuia()` revisa vehículos hasta encontrar uno apto. O(v) en el peor caso, más extracción de la cola. |
 
-Administra la información de los vehículos que forman parte de la flota, incluyendo su identificación, marca, modelo, capacidad de carga y estado operativo. Esta información sirve de apoyo para organizar los recursos de transporte.
+## Requisitos y ejecución
 
-**Clases de dominio:**
-- `GestionFlota.java`
-- `Vehiculo.java`
+- IntelliJ IDEA con soporte de Java y Swing UI Designer (formularios `.form`).
+- JDK 24 (configurado originalmente como `temurin-24` en el proyecto). El código fuente también se compiló con JDK 21 en la revisión técnica.
+- Git, si se desea clonar el repositorio.
 
-### Módulo 2. Gestión de Rutas de Logística y Horarios de Despacho
+### Ejecutar desde IntelliJ IDEA
 
-Organiza los trayectos logísticos, los puntos de origen y destino, las distancias, los tiempos estimados de viaje y los horarios de salida y llegada. Este módulo contempla la planificación y la selección de rutas adecuadas.
+1. En GitHub, seleccionar **Code → HTTPS** y copiar la URL del repositorio. Clonarlo con `git clone` seguido de esa URL, o descargarlo mediante **Code → Download ZIP** y extraerlo.
+2. Abrir IntelliJ IDEA y seleccionar **File → Open**. Elegir la carpeta interna `Texppres` que contiene `Texppres.iml` y `src`.
+3. En **File → Project Structure → Project**, seleccionar el JDK 24 o configurar el JDK disponible de forma compatible con el nivel de lenguaje.
+4. Confirmar que `src` es una carpeta de código fuente y que Swing UI Designer está habilitado. Usar el compilador de IntelliJ para procesar los archivos `.form`.
+5. Seleccionar **Build → Rebuild Project**.
+6. Abrir `src/Main.java` y ejecutar `Main.main()` con el botón verde de ejecución.
+7. En la ventana principal, elegir **Módulo 1: Flota y Rutas** o **Módulo 2: Encomiendas**.
 
-**Clases de dominio:**
-- `Ruta.java`
-- `HorarioDespacho.java`
 
-### Módulo 3. Control de Inventario de Encomiendas y Guías de Envío
-
-Gestiona la información de las encomiendas y sus guías de envío, incluyendo los datos del paquete, los identificadores de seguimiento y los estados asociados al proceso de distribución.
-
-**Clases de dominio:**
-- `Encomienda.java`
-- `GuiaEnvio.java`
-
-### Módulo 4. Asignación y Control de Personal de Reparto y Conductores
-
-Organiza la información del personal de reparto y los conductores, considerando sus datos de identificación, licencias, disponibilidad y turnos de trabajo para apoyar la coordinación de las operaciones de transporte.
-
-**Clases de dominio:**
-- `Conductor.java`
-- `Turno.java`
-
-### Módulo 5. Reportes, Trazabilidad e Indicadores KPI
-
-Contempla la organización de la información necesaria para realizar el seguimiento de las operaciones logísticas y generar reportes e indicadores relacionados con los envíos y el desempeño del sistema.
-
-**Clases de dominio:**
-- `Reporte.java`
-- `Trazabilidad.java`
-
-## 5. Tecnologías utilizadas
-
-- **Lenguaje de programación:** Java.
-- **Paradigma de programación:** programación orientada a objetos.
-- **Estructuras de datos y algoritmos:** se incorporarán de acuerdo con los requerimientos y las siguientes etapas del proyecto.
-- **Control de versiones:** Git.
-- **Repositorio del proyecto:** GitHub.
-
-## 6. Estructura inicial del repositorio
-
-La estructura prevista para el repositorio es la siguiente:
-
-```text
-Texppres/
-├── README.md
-├── .gitignore
-└── src/
-    ├── GestionFlota.java
-    ├── Vehiculo.java
-    ├── Ruta.java
-    ├── HorarioDespacho.java
-    ├── Encomienda.java
-    ├── GuiaEnvio.java
-    ├── Conductor.java
-    ├── Turno.java
-    ├── Reporte.java
-    └── Trazabilidad.java
+```bash
+javac -encoding UTF-8 -d out Texppres/src/*.java
+java -cp out Main
 ```
 
+El programa requiere un entorno gráfico de escritorio. No necesita conexión a una base de datos.
 
+## Demostración rápida
 
+1. En el módulo 1, abrir **Rutas y Asignación**. Seleccionar `RUT-101` y un vehículo disponible; pulsar **Asignar** y comprobar la placa en la tabla.
+2. En Flota, buscar `ZZZ-9999` y comprobar el aviso de vehículo inexistente.
+3. En el módulo 2, registrar `GUI-002` con prioridad Baja y `GUI-001` con prioridad Alta. Usar datos de prueba: Ana Demo, Luis Demo, Quito, Cuenca, 10 kg y 0.2 m³ para ambas.
+4. Pulsar **Cola por prioridad** y luego **Despachar siguiente**. Verificar que `GUI-001` se atiende antes que `GUI-002` y cambia a `ASIGNADA`.
+5. Buscar `GUI-999` y comprobar el aviso de tracking inexistente.
+
+## Estructura del repositorio
+
+```text
+Texppres-main/
+├── README.md
+└── Texppres/
+    ├── Texppres.iml
+    └── src/
+        ├── Main.java
+        ├── VentanaPrincipal.java / .form
+        ├── PanelModulo1FlotaRutas.java / .form
+        ├── PanelModulo2GuiasDespacho.java / .form
+        ├── GestionFlota.java
+        ├── Vehiculo.java
+        ├── Ruta.java
+        └── GuiaEnvio.java
+``
